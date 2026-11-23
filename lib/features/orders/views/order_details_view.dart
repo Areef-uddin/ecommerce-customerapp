@@ -227,12 +227,10 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFFDCFCE7),
-                                          borderRadius: BorderRadius.circular(
-                                            4,
-                                          ),
+                                          borderRadius: BorderRadius.circular(4),
                                         ),
                                         child: const Text(
-                                          'EXPRESS',
+                                          'TRACKING',
                                           style: TextStyle(
                                             fontSize: 9,
                                             fontWeight: FontWeight.w800,

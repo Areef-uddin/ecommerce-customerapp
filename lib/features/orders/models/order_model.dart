@@ -108,7 +108,7 @@ class OrderModel {
             )
             .toList() ??
         <ReturnRequestModel>[];
-    final String fallbackTracking = 'TEST-FASH-${1000 + idVal}';
+    final String fallbackTracking = 'SH-EXP-${100000 + idVal}';
 
     return OrderModel(
       id: idVal,

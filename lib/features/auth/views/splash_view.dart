@@ -17,7 +17,47 @@ class _SplashViewState extends State<SplashView> {
   }
 
   Future<void> _navigateNext() async {
-    await Future.delayed(const Duration(seconds: 2));
+    await Future.delayed(const Duration(milliseconds: 1000));
+    
+    // Check if user is arriving from a direct link / referral link / deep route
+    final uri = Uri.base;
+    String? referralCode = uri.queryParameters['ref'];
+    final fragment = uri.fragment;
+    final path = uri.path;
+
+    if ((referralCode == null || referralCode.isEmpty) && fragment.contains('ref=')) {
+      try {
+        final idx = fragment.indexOf('ref=');
+        referralCode = fragment.substring(idx + 4).split('&')[0];
+      } catch (_) {}
+    }
+
+    final isRegisterTarget = path.contains('register') || fragment.contains('register');
+
+    if (referralCode != null && referralCode.isNotEmpty) {
+      Get.offAllNamed('/login', parameters: {'ref': referralCode});
+      return;
+    }
+
+    if (isRegisterTarget) {
+      Get.offAllNamed('/login');
+      return;
+    }
+
+    // Check other direct web routes
+    if (path.contains('my-orders') || fragment.contains('my-orders')) {
+      if (StorageService.isLoggedIn) {
+        Get.offAllNamed('/my-orders');
+        return;
+      }
+    } else if (path.contains('cart') || fragment.contains('cart')) {
+      Get.offAllNamed('/cart');
+      return;
+    } else if (path.contains('wishlist') || fragment.contains('wishlist')) {
+      Get.offAllNamed('/wishlist');
+      return;
+    }
+
     if (StorageService.isLoggedIn) {
       Get.offAllNamed('/home');
     } else if (StorageService.isOnboarded) {

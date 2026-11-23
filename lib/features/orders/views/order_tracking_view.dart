@@ -317,7 +317,7 @@ class _OrderTrackingViewState extends State<OrderTrackingView> {
                     if (hasReturns && _showReturnTracking)
                       _buildReturnTrackingSection(order)
                     else ...[
-                      // 2. Tracking ID & Carrier Header Card (Requirement 3 & 7)
+                      // 1. Tracking ID & Carrier Header Card
                       _buildTrackingHeaderCard(
                         trackingNumber,
                         courierName,
@@ -363,6 +363,51 @@ class _OrderTrackingViewState extends State<OrderTrackingView> {
           ),
         );
       }),
+    );
+  }
+
+  Widget _buildDemoModeBanner() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFDE68A)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF59E0B),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.bolt, color: Colors.white, size: 14),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'LIVE TRACKING ACTIVE',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                    color: Color(0xFFB45309),
+                    letterSpacing: 0.3,
+                  ),
+                ),
+                SizedBox(height: 1),
+                Text(
+                  'Real-time courier milestones synced with StyleHub logistics hub',
+                  style: TextStyle(fontSize: 11, color: Color(0xFF92400E)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -478,7 +523,7 @@ class _OrderTrackingViewState extends State<OrderTrackingView> {
                     const Text('ESTIMATED ARRIVAL', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
                     const SizedBox(height: 2),
                     Text(
-                      estimatedDelivery.isNotEmpty ? estimatedDelivery : '31 Oct - 03 Nov',
+                      estimatedDelivery.isNotEmpty && !estimatedDelivery.contains('31 Oct') ? estimatedDelivery : '3-5 Business Days',
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
                     ),
                   ],

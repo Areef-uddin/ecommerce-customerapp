@@ -151,62 +151,69 @@ class OrdersController extends GetxController {
       
       // Fetch all orders and returns together for complete state
       final res = await ApiClient.get(ApiEndpoints.orders);
+      List<dynamic> rawOrdersList = [];
       if (res.data is List) {
-        List<dynamic> returnRecords = const [];
-        try {
-          final returnResponse = await ApiClient.get(ApiEndpoints.returns);
-          if (returnResponse.data is List) {
-            returnRecords = returnResponse.data as List<dynamic>;
-          }
-        } catch (error) {
-          debugPrint('Could not refresh return badges: $error');
-        }
-        if (requestVersion != _ordersRequestVersion) return;
-        final returnsByOrder = <int, List<Map<String, dynamic>>>{};
-        for (final record in returnRecords.whereType<Map>()) {
-          final orderId = int.tryParse(record['order'].toString());
-          if (orderId == null) continue;
-          returnsByOrder.putIfAbsent(orderId, () => []).add(
-            Map<String, dynamic>.from(record),
-          );
-        }
-        final parsed = (res.data as List).whereType<Map>().map((rawOrder) {
-          final json = Map<String, dynamic>.from(rawOrder);
-          final id = int.tryParse(json['id'].toString());
-          final directReturns = id == null
-              ? const <Map<String, dynamic>>[]
-              : returnsByOrder[id] ?? const <Map<String, dynamic>>[];
-          json['returns'] = directReturns.isNotEmpty
-              ? directReturns
-              : (json['returns'] as List?) ?? const [];
-          return OrderModel.fromJson(json);
-        }).toList();
+        rawOrdersList = res.data as List;
+      } else if (res.data is Map && res.data['results'] is List) {
+        rawOrdersList = res.data['results'] as List;
+      } else if (res.data is Map && res.data['data'] is List) {
+        rawOrdersList = res.data['data'] as List;
+      }
 
-        allOrders.assignAll(parsed);
-        applyFilter();
-
-        if (currentOrder.value != null) {
-          final updatedCurrent = parsed.firstWhereOrNull(
-            (o) => o.id == currentOrder.value!.id,
-          );
-          if (updatedCurrent != null) {
-            currentOrder.value = updatedCurrent;
-          }
+      List<dynamic> returnRecords = const [];
+      try {
+        final returnResponse = await ApiClient.get(ApiEndpoints.returns);
+        if (returnResponse.data is List) {
+          returnRecords = returnResponse.data as List<dynamic>;
+        } else if (returnResponse.data is Map && returnResponse.data['results'] is List) {
+          returnRecords = returnResponse.data['results'] as List<dynamic>;
         }
-      } else {
-        throw const FormatException('The orders response is not a list.');
+      } catch (error) {
+        debugPrint('Could not refresh return badges: $error');
+      }
+
+      if (requestVersion != _ordersRequestVersion) return;
+
+      final returnsByOrder = <int, List<Map<String, dynamic>>>{};
+      for (final record in returnRecords.whereType<Map>()) {
+        final orderId = int.tryParse(record['order'].toString());
+        if (orderId == null) continue;
+        returnsByOrder.putIfAbsent(orderId, () => []).add(
+          Map<String, dynamic>.from(record),
+        );
+      }
+      final parsed = rawOrdersList.whereType<Map>().map((rawOrder) {
+        final json = Map<String, dynamic>.from(rawOrder);
+        final id = int.tryParse(json['id'].toString());
+        final directReturns = id == null
+            ? const <Map<String, dynamic>>[]
+            : returnsByOrder[id] ?? const <Map<String, dynamic>>[];
+        json['returns'] = directReturns.isNotEmpty
+            ? directReturns
+            : (json['returns'] as List?) ?? const [];
+        return OrderModel.fromJson(json);
+      }).toList();
+
+      allOrders.assignAll(parsed);
+      applyFilter();
+
+      if (currentOrder.value != null) {
+        final updatedCurrent = parsed.firstWhereOrNull(
+          (o) => o.id == currentOrder.value!.id,
+        );
+        if (updatedCurrent != null) {
+          currentOrder.value = updatedCurrent;
+        }
       }
     } catch (e) {
       debugPrint('Error fetching orders: $e');
-      if (!silent && requestVersion == _ordersRequestVersion) {
+      if (!silent) {
         hasError.value = true;
         errorMessage.value = 'Failed to load orders. Please try again.';
       }
     } finally {
-      if (requestVersion == _ordersRequestVersion) {
-        _isFetchingOrders = false;
-        isLoading.value = false;
-      }
+      _isFetchingOrders = false;
+      isLoading.value = false;
     }
   }
 

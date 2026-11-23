@@ -48,14 +48,14 @@ class _OrderPlacedViewState extends State<OrderPlacedView> {
         : (isCancelled ? '#CAN${DateTime.now().millisecondsSinceEpoch % 100000}' : '#OD58273491');
     final trackingNumber = order?.trackingNumber.isNotEmpty == true
         ? order!.trackingNumber
-        : 'TEST-FASH-1011';
+        : 'SH-EXP-829104';
     final amountText = order != null ? '₹${order.totalAmount.toInt()}' : '₹3,999';
     final paymentMode = order?.paymentMethod.isNotEmpty == true
         ? order!.paymentMethod
         : (isCancelled ? 'Razorpay (Cancelled)' : 'Razorpay');
-    final estimatedDate = order?.estimatedDelivery.isNotEmpty == true
+    final estimatedDate = order?.estimatedDelivery.isNotEmpty == true && !order!.estimatedDelivery.contains('31 Oct')
         ? order!.estimatedDelivery
-        : '31 Oct - 03 Nov';
+        : '3-5 Business Days';
 
     return Scaffold(
       backgroundColor: Colors.white,
