@@ -556,26 +556,28 @@ class MyOrdersView extends StatelessWidget {
                 ),
               ],
             ),
-            if (order.returnEligible) ...[
-              const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () =>
-                      Get.toNamed(AppRoutes.returnRefund, arguments: order),
-                  icon: const Icon(Icons.assignment_return_outlined,
-                      size: 14, color: AppColors.primary),
-                  label: const Text(
-                    'Return or Replace Items',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () =>
+                    Get.toNamed(AppRoutes.returnRefund, arguments: order),
+                icon: const Icon(Icons.assignment_return_outlined,
+                    size: 14, color: AppColors.primary),
+                label: Text(
+                  order.orderStatus.toLowerCase() == 'cancelled'
+                      ? 'Refund Status'
+                      : order.returnEligible
+                          ? 'Return or Replace Items'
+                          : 'Return & Refund',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
                   ),
                 ),
               ),
-            ],
+            ),
           ],
         ],
       ),

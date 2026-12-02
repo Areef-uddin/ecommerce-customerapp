@@ -566,11 +566,12 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                       ),
                       const SizedBox(height: 14),
                     ],
-                    if (order.returnEligible &&
-                        order.items.any((item) => !order.returns.any(
-                              (r) => r.orderItemId == item.id && r.status != 'Rejected',
-                            ))) ...[
-                      // Return / Refund Action if Delivered & unreturned items remain
+                    if ((order.returnEligible &&
+                            order.items.any((item) => !order.returns.any(
+                                  (r) => r.orderItemId == item.id && r.status != 'Rejected',
+                                ))) ||
+                        order.returns.isEmpty) ...[
+                      // Return / Refund Action for every order according to its status
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
@@ -581,27 +582,41 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  order.returns.isEmpty
-                                      ? 'Need to return this item?'
-                                      : 'Need to return another item?',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    order.orderStatus.toLowerCase() == 'cancelled'
+                                        ? 'Cancellation & Refund Flow'
+                                        : order.returnEligible
+                                            ? (order.returns.isEmpty
+                                                ? 'Need to return this item?'
+                                                : 'Need to return another item?')
+                                            : 'Return & Refund Flow',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                    ),
                                   ),
-                                ),
-                                const Text(
-                                  'Eligible for return within 7 days of delivery',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.textSecondary,
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    order.orderStatus.toLowerCase() == 'cancelled'
+                                        ? 'View refund status & details for this order'
+                                        : order.returnEligible
+                                            ? 'Eligible for return within 7 days of delivery'
+                                            : order.orderStatus.toLowerCase() == 'delivered'
+                                                ? '7-day return window closed'
+                                                : 'Returns open after delivery (${order.orderStatus})',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.textSecondary,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 12),
                             ElevatedButton(
                               onPressed: () => Get.toNamed(
                                 AppRoutes.returnRefund,
@@ -615,9 +630,13 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                                   vertical: 8,
                                 ),
                               ),
-                              child: const Text(
-                                'Return Item',
-                                style: TextStyle(
+                              child: Text(
+                                order.orderStatus.toLowerCase() == 'cancelled'
+                                    ? 'Refund Flow'
+                                    : order.returnEligible
+                                        ? 'Return Item'
+                                        : 'View Flow',
+                                style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12,
                                 ),

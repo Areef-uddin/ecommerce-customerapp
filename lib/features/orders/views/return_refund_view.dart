@@ -152,8 +152,12 @@ class ReturnRefundView extends StatelessWidget {
         final hasUnreturnedItems = order.items.any(
           (item) => !returnedItemIds.contains(item.id),
         );
-        final showReturnForm =
-            order.returns.isEmpty || (order.returnEligible && hasUnreturnedItems);
+        final statusLower = order.orderStatus.toLowerCase();
+        final isCancelled = statusLower == 'cancelled';
+        final isDelivered = statusLower == 'delivered';
+        final showReturnForm = order.returns.isNotEmpty
+            ? (order.returnEligible && hasUnreturnedItems)
+            : (isDelivered && order.returnEligible);
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -180,7 +184,13 @@ class ReturnRefundView extends StatelessWidget {
                       ),
                     );
                   }),
-                  if (showReturnForm) ...[
+                  if (order.returns.isEmpty && isCancelled)
+                    _buildCancelledRefundFlow(context, order)
+                  else if (order.returns.isEmpty && !isDelivered)
+                    _buildPreDeliveryRefundFlow(context, order, controller)
+                  else if (order.returns.isEmpty && isDelivered && !order.returnEligible)
+                    _buildReturnWindowClosedView(context, order)
+                  else if (showReturnForm) ...[
                     if (order.returns.isNotEmpty) ...[
                       const Divider(height: 32, color: Color(0xFFE2E8F0)),
                       const Padding(
@@ -1147,6 +1157,394 @@ class ReturnRefundView extends StatelessWidget {
             ),
           );
         }),
+      ],
+    );
+  }
+
+  // -------------------------------------------------------------
+  // VIEW C: CANCELLED ORDER REFUND FLOW
+  // -------------------------------------------------------------
+  Widget _buildCancelledRefundFlow(BuildContext context, OrderModel order) {
+    final isRefunded = order.paymentStatus == 'Refunded';
+    final isRefundPending = order.paymentStatus == 'Refund Pending';
+    final hasRefund = isRefunded || isRefundPending;
+
+    final themeColor = isRefunded
+        ? const Color(0xFF15803D)
+        : isRefundPending
+            ? const Color(0xFFD97706)
+            : const Color(0xFF64748B);
+    final bgColor = isRefunded
+        ? const Color(0xFFF0FDF4)
+        : isRefundPending
+            ? const Color(0xFFFFFBEB)
+            : const Color(0xFFF8FAFC);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: themeColor.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: themeColor.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  isRefunded
+                      ? Icons.verified
+                      : isRefundPending
+                          ? Icons.autorenew
+                          : Icons.cancel_outlined,
+                  color: themeColor,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isRefunded
+                          ? 'Refund Processed'
+                          : isRefundPending
+                              ? 'Refund Pending'
+                              : 'Order Cancelled',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: themeColor,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      hasRefund
+                          ? '₹${order.totalAmount.toStringAsFixed(2)} • ${order.paymentMethod}'
+                          : 'Order ${order.orderNumber} • No online payment was collected',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Refund Summary',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 12),
+              _buildRefundRow('Order Number', order.orderNumber, isBold: true),
+              const SizedBox(height: 8),
+              _buildRefundRow('Order Amount', '₹${order.totalAmount.toStringAsFixed(2)}',
+                  highlight: hasRefund, isBold: true),
+              const SizedBox(height: 8),
+              _buildRefundRow('Payment Method', order.paymentMethod),
+              const SizedBox(height: 8),
+              _buildRefundRow('Payment Status', order.paymentStatus),
+              const SizedBox(height: 12),
+              Text(
+                isRefunded
+                    ? 'Your refund has been credited back to your ${order.paymentMethod} account.'
+                    : isRefundPending
+                        ? 'Your refund has been initiated and will reflect in your ${order.paymentMethod} within 3–5 business days.'
+                        : 'This order was cancelled before payment collection, so no refund is required.',
+                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: () => Get.toNamed(AppRoutes.orderDetails, arguments: order),
+                icon: const Icon(Icons.receipt_long, size: 16),
+                label: const Text('Order Details'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => Get.offNamed(AppRoutes.myOrders),
+                icon: const Icon(Icons.arrow_back, size: 16),
+                label: const Text('My Orders'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF0F172A),
+                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // -------------------------------------------------------------
+  // VIEW D: PRE-DELIVERY ORDER FLOW (Cancel for Refund / Track)
+  // -------------------------------------------------------------
+  Widget _buildPreDeliveryRefundFlow(
+    BuildContext context,
+    OrderModel order,
+    OrdersController controller,
+  ) {
+    final isPaid = order.paymentStatus == 'Paid';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEFF6FF),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFBFDBFE)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2563EB).withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.local_shipping_outlined, color: Color(0xFF2563EB), size: 24),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Order Status: ${order.orderStatus}',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1D4ED8),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    const Text(
+                      'Item returns open after delivery (7-day return window). Need an immediate refund? Cancel before delivery.',
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.35),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Order & Refund Details',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 12),
+              _buildRefundRow('Order Number', order.orderNumber, isBold: true),
+              const SizedBox(height: 8),
+              _buildRefundRow('Total Amount', '₹${order.totalAmount.toStringAsFixed(2)}',
+                  highlight: isPaid, isBold: true),
+              const SizedBox(height: 8),
+              _buildRefundRow('Payment Method', order.paymentMethod),
+              const SizedBox(height: 8),
+              _buildRefundRow('Payment Status', order.paymentStatus),
+              const SizedBox(height: 12),
+              Text(
+                isPaid
+                    ? 'If you cancel now, ₹${order.totalAmount.toStringAsFixed(2)} will be refunded to your ${order.paymentMethod}.'
+                    : 'This is a ${order.paymentMethod} order. You can cancel before delivery with no charges.',
+                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Obx(
+          () => SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: controller.isCancellingOrder.value
+                  ? null
+                  : () {
+                      Get.defaultDialog(
+                        title: 'Cancel Order & Refund',
+                        middleText: isPaid
+                            ? 'Cancel Order ${order.orderNumber}? A full refund of ₹${order.totalAmount.toStringAsFixed(0)} will be initiated to your ${order.paymentMethod}.'
+                            : 'Are you sure you want to cancel Order ${order.orderNumber}?',
+                        textConfirm: 'Yes, Cancel',
+                        textCancel: 'Keep Order',
+                        confirmTextColor: Colors.white,
+                        buttonColor: const Color(0xFFDC2626),
+                        onConfirm: () async {
+                          Get.back();
+                          await controller.cancelOrder(order.id);
+                        },
+                      );
+                    },
+              icon: const Icon(Icons.cancel_outlined, size: 18),
+              label: controller.isCancellingOrder.value
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                  : Text(
+                      isPaid ? 'Cancel Order & Request Refund' : 'Cancel Order',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFDC2626),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => Get.toNamed(AppRoutes.orderTracking, arguments: order),
+                icon: const Icon(Icons.local_shipping_outlined, size: 16),
+                label: const Text('Track Delivery'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF0F172A),
+                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => Get.toNamed(AppRoutes.orderDetails, arguments: order),
+                icon: const Icon(Icons.receipt_long, size: 16),
+                label: const Text('Order Details'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF0F172A),
+                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // -------------------------------------------------------------
+  // VIEW E: DELIVERED ORDER OUTSIDE 7-DAY RETURN WINDOW
+  // -------------------------------------------------------------
+  Widget _buildReturnWindowClosedView(BuildContext context, OrderModel order) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF7ED),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFFED7AA)),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.info_outline, color: Color(0xFF9A3412)),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'This order is outside the 7-day return window. New returns can only be requested within 7 days of delivery.',
+                  style: TextStyle(fontSize: 13, color: Color(0xFF9A3412), height: 1.4),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: () => Get.toNamed(AppRoutes.orderDetails, arguments: order),
+                icon: const Icon(Icons.receipt_long, size: 16),
+                label: const Text('Order Details'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => Get.toNamed('/help-support'),
+                icon: const Icon(Icons.support_agent, size: 16),
+                label: const Text('Help & Support'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF0F172A),
+                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
