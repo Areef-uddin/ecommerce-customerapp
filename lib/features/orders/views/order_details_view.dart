@@ -565,8 +565,12 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                         },
                       ),
                       const SizedBox(height: 14),
-                    ] else if (order.returnEligible) ...[
-                      // Return / Refund Action if Delivered & not returned
+                    ],
+                    if (order.returnEligible &&
+                        order.items.any((item) => !order.returns.any(
+                              (r) => r.orderItemId == item.id && r.status != 'Rejected',
+                            ))) ...[
+                      // Return / Refund Action if Delivered & unreturned items remain
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
@@ -577,17 +581,19 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Column(
+                            Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Need to return this item?',
-                                  style: TextStyle(
+                                  order.returns.isEmpty
+                                      ? 'Need to return this item?'
+                                      : 'Need to return another item?',
+                                  style: const TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 13,
                                   ),
                                 ),
-                                Text(
+                                const Text(
                                   'Eligible for return within 7 days of delivery',
                                   style: TextStyle(
                                     fontSize: 11,

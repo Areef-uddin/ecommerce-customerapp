@@ -145,17 +145,60 @@ class ReturnRefundView extends StatelessWidget {
           );
         }
 
-        // Check if this order already has an active or completed return request
-        final hasActiveReturn = order.returns.isNotEmpty;
+        final returnedItemIds = order.returns
+            .where((r) => r.status != 'Rejected')
+            .map((r) => r.orderItemId)
+            .toSet();
+        final hasUnreturnedItems = order.items.any(
+          (item) => !returnedItemIds.contains(item.id),
+        );
+        final showReturnForm =
+            order.returns.isEmpty || (order.returnEligible && hasUnreturnedItems);
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 800),
-              child: hasActiveReturn
-                  ? _buildReturnFlowTracker(context, order, controller)
-                  : _buildReturnRequestForm(context, order, controller, reasons),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ...order.returns.asMap().entries.map((entry) {
+                    final idx = entry.key;
+                    final returnRequest = entry.value;
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        bottom: idx == order.returns.length - 1 && !showReturnForm
+                            ? 0
+                            : 28,
+                      ),
+                      child: _buildReturnFlowTracker(
+                        context,
+                        order,
+                        controller,
+                        returnRequest,
+                      ),
+                    );
+                  }),
+                  if (showReturnForm) ...[
+                    if (order.returns.isNotEmpty) ...[
+                      const Divider(height: 32, color: Color(0xFFE2E8F0)),
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 16),
+                        child: Text(
+                          'Return Another Item',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                    _buildReturnRequestForm(context, order, controller, reasons),
+                  ],
+                ],
+              ),
             ),
           ),
         );
@@ -170,8 +213,8 @@ class ReturnRefundView extends StatelessWidget {
     BuildContext context,
     OrderModel order,
     OrdersController controller,
+    ReturnRequestModel returnRequest,
   ) {
-    final returnRequest = order.returns.first;
     final status = returnRequest.status;
     final isComplete = status == 'Refund Processed';
     final isRejected = status == 'Rejected';
@@ -549,15 +592,17 @@ class ReturnRefundView extends StatelessWidget {
         'title': 'Return Initiated',
         'desc': 'Return request submitted by customer.',
         'detail': 'Reason: ${request.reason}',
-        'date': request.createdAt.isNotEmpty
+        'date': request.createdAt.length >= 10
             ? request.createdAt.substring(0, 10)
-            : 'Submitted',
+            : (request.createdAt.isNotEmpty ? request.createdAt : 'Submitted'),
+        'statuses': 'Initiated',
       },
       {
         'title': 'Pickup Scheduled',
         'desc': 'StyleHub logistics scheduled courier pickup.',
         'detail': 'Type: ${request.pickupType}',
         'date': status != 'Initiated' ? 'Scheduled' : 'Pending scheduling',
+        'statuses': 'Pickup Scheduled',
       },
       {
         'title': 'Pickup Received & Inspected',
@@ -568,6 +613,7 @@ class ReturnRefundView extends StatelessWidget {
                 status == 'Refund Processed')
             ? 'Received & Verified'
             : 'Pending pickup',
+        'statuses': 'Pickup Received',
       },
       {
         'title': 'Refund Processed',
@@ -579,6 +625,7 @@ class ReturnRefundView extends StatelessWidget {
             : status == 'Refund Pending'
             ? 'Processing in bank'
             : 'Pending inspection',
+        'statuses': 'Refund Pending,Refund Processed',
       },
     ];
 
@@ -588,6 +635,7 @@ class ReturnRefundView extends StatelessWidget {
         'desc': 'Return request could not be processed.',
         'detail': 'Contact customer support for more information.',
         'date': 'Closed',
+        'statuses': 'Rejected',
       });
     }
 
@@ -608,11 +656,10 @@ class ReturnRefundView extends StatelessWidget {
         }
 
         // Timeline note match if available
+        final stageStatuses = (stage['statuses'] ?? '').split(',');
         String? timelineNote;
         for (final ev in request.timeline) {
-          if (ev.status.toLowerCase().contains(
-                stage['title']!.toLowerCase().split(' ').first,
-              )) {
+          if (stageStatuses.contains(ev.status)) {
             timelineNote = ev.note;
           }
         }
@@ -828,62 +875,84 @@ class ReturnRefundView extends StatelessWidget {
           ),
           child: Column(
             children: order.items.map((item) {
+              final alreadyReturned = order.returns.any(
+                (r) => r.orderItemId == item.id && r.status != 'Rejected',
+              );
               return Obx(() {
                 final selected =
+                    !alreadyReturned &&
                     controller.selectedReturnItemId.value == item.id;
                 return InkWell(
-                  onTap: () => controller.selectedReturnItemId.value = item.id,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      children: [
-                        Icon(
-                          selected
-                              ? Icons.check_circle
-                              : Icons.radio_button_unchecked,
-                          color: selected
-                              ? AppColors.primary
-                              : AppColors.textMuted,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 12),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.network(
-                            item.imageUrl,
-                            width: 50,
-                            height: 54,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
+                  onTap: alreadyReturned
+                      ? null
+                      : () => controller.selectedReturnItemId.value = item.id,
+                  child: Opacity(
+                    opacity: alreadyReturned ? 0.55 : 1.0,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          Icon(
+                            alreadyReturned
+                                ? Icons.check_circle_outline
+                                : selected
+                                    ? Icons.check_circle
+                                    : Icons.radio_button_unchecked,
+                            color: alreadyReturned
+                                ? AppColors.textMuted
+                                : selected
+                                    ? AppColors.primary
+                                    : AppColors.textMuted,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 12),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(
+                              item.imageUrl,
                               width: 50,
                               height: 54,
-                              color: AppColors.primaryLight,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                width: 50,
+                                height: 54,
+                                color: AppColors.primaryLight,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.productName,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.productName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                '₹${(item.price * item.quantity).toStringAsFixed(0)} • Qty: ${item.quantity} • Size: ${item.size}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondary,
+                                Text(
+                                  '₹${(item.price * item.quantity).toStringAsFixed(0)} • Qty: ${item.quantity} • Size: ${item.size}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                                if (alreadyReturned)
+                                  const Text(
+                                    'Return already requested',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 );

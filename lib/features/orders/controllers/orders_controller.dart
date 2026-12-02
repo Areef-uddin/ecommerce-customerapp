@@ -227,10 +227,17 @@ class OrdersController extends GetxController {
       final order = OrderModel.fromJson(res.data);
       final previousOrderId = currentOrder.value?.id;
       currentOrder.value = order;
-      if (previousOrderId != order.id || selectedReturnItemId.value == null) {
-        selectedReturnItemId.value = order.items.isEmpty
-            ? null
-            : order.items.first.id;
+      final returnedItemIds = order.returns
+          .where((r) => r.status != 'Rejected')
+          .map((r) => r.orderItemId)
+          .toSet();
+      if (previousOrderId != order.id ||
+          selectedReturnItemId.value == null ||
+          returnedItemIds.contains(selectedReturnItemId.value)) {
+        final nextEligibleItem = order.items.firstWhereOrNull(
+          (item) => !returnedItemIds.contains(item.id),
+        );
+        selectedReturnItemId.value = nextEligibleItem?.id;
       }
       if (order.shipment != null) {
         trackingData.value = order.shipment;
@@ -286,7 +293,9 @@ class OrdersController extends GetxController {
         fetchOrderDetail(orderId, silent: true),
         fetchOrders(silent: true),
       ]);
-      Get.back();
+      if (Get.key.currentState?.canPop() ?? false) {
+        Get.back();
+      }
       Get.snackbar(
         'Return Requested',
         'Your return status and every update will appear in Order Details and Notifications.',
