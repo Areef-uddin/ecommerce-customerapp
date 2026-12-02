@@ -25,6 +25,7 @@ class OrdersController extends GetxController {
 
   // Return & Refund State
   final selectedReason = 'Size too small'.obs;
+  final customReason = ''.obs;
   final pickupType = 'Pickup'.obs;
   final isSubmittingReturn = false.obs;
   final selectedReturnItemId = RxnInt();
@@ -278,27 +279,32 @@ class OrdersController extends GetxController {
         Get.snackbar('Choose an item', 'Select the item you want to return.');
         return;
       }
+      final reasonText = selectedReason.value == 'Other'
+          ? customReason.value.trim()
+          : selectedReason.value;
+      if (reasonText.isEmpty) {
+        Get.snackbar('Enter reason', 'Please enter a reason for your return/refund.');
+        return;
+      }
       isSubmittingReturn.value = true;
       await ApiClient.post(
         ApiEndpoints.returns,
         data: {
           'order_id': orderId,
           'order_item_id': itemId,
-          'reason': selectedReason.value,
+          'reason': reasonText,
           'pickup_type': pickupType.value,
         },
       );
 
+      customReason.value = '';
       await Future.wait([
         fetchOrderDetail(orderId, silent: true),
         fetchOrders(silent: true),
       ]);
-      if (Get.key.currentState?.canPop() ?? false) {
-        Get.back();
-      }
       Get.snackbar(
-        'Return Requested',
-        'Your return status and every update will appear in Order Details and Notifications.',
+        'Return & Refund Requested',
+        'Your request is now visible to the admin team and live updates will appear here.',
       );
     } catch (e) {
       var message = 'Failed to initiate return';

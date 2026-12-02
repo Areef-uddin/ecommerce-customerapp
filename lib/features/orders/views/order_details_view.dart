@@ -589,11 +589,9 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                                   Text(
                                     order.orderStatus.toLowerCase() == 'cancelled'
                                         ? 'Cancellation & Refund Flow'
-                                        : order.returnEligible
-                                            ? (order.returns.isEmpty
-                                                ? 'Need to return this item?'
-                                                : 'Need to return another item?')
-                                            : 'Return & Refund Flow',
+                                        : (order.returns.isEmpty
+                                            ? 'Need to return or refund an item?'
+                                            : 'Need to return another item?'),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w700,
                                       fontSize: 13,
@@ -603,11 +601,9 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                                   Text(
                                     order.orderStatus.toLowerCase() == 'cancelled'
                                         ? 'View refund status & details for this order'
-                                        : order.returnEligible
-                                            ? 'Eligible for return within 7 days of delivery'
-                                            : order.orderStatus.toLowerCase() == 'delivered'
-                                                ? '7-day return window closed'
-                                                : 'Returns open after delivery (${order.orderStatus})',
+                                        : (order.orderStatus.toLowerCase() == 'delivered' && !order.returnEligible)
+                                            ? '7-day return window closed'
+                                            : 'Select item & reason to submit return / refund request',
                                     style: const TextStyle(
                                       fontSize: 11,
                                       color: AppColors.textSecondary,
@@ -633,9 +629,9 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                               child: Text(
                                 order.orderStatus.toLowerCase() == 'cancelled'
                                     ? 'Refund Flow'
-                                    : order.returnEligible
-                                        ? 'Return Item'
-                                        : 'View Flow',
+                                    : (order.orderStatus.toLowerCase() == 'delivered' && !order.returnEligible)
+                                        ? 'View Info'
+                                        : 'Return / Refund',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12,
