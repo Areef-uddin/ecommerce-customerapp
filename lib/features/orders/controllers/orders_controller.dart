@@ -63,6 +63,7 @@ class OrdersController extends GetxController {
   }
   final isBuyingAgain = false.obs;
   final isCancellingOrder = false.obs;
+  final isReschedulingOrder = false.obs;
   bool _isFetchingOrders = false;
   int _ordersRequestVersion = 0;
 
@@ -515,6 +516,45 @@ class OrdersController extends GetxController {
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched) {
       Get.snackbar('Download failed', 'Could not open invoice download.');
+    }
+  }
+
+  Future<bool> rescheduleOrder(
+    int orderId,
+    String deliveryDate,
+    String timeSlot,
+  ) async {
+    if (isReschedulingOrder.value) return false;
+    isReschedulingOrder.value = true;
+    try {
+      final res = await ApiClient.post(
+        '${ApiEndpoints.orders}$orderId/reschedule/',
+        data: {
+          'delivery_date': deliveryDate,
+          'time_slot': timeSlot,
+        },
+      );
+      if (res.data is Map<String, dynamic>) {
+        currentOrder.value = OrderModel.fromJson(res.data as Map<String, dynamic>);
+      } else {
+        await fetchOrderDetail(orderId, silent: true);
+      }
+      await fetchOrders(silent: true);
+      Get.snackbar(
+        'Delivery Rescheduled',
+        'Updated to $deliveryDate ($timeSlot).',
+      );
+      return true;
+    } catch (e) {
+      var message = 'Could not reschedule delivery.';
+      if (e is DioException && e.response?.data is Map) {
+        final detail = (e.response!.data as Map)['detail'];
+        if (detail is String && detail.isNotEmpty) message = detail;
+      }
+      Get.snackbar('Reschedule Failed', message);
+      return false;
+    } finally {
+      isReschedulingOrder.value = false;
     }
   }
 }

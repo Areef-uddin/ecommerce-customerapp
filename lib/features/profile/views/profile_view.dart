@@ -375,6 +375,18 @@ class ProfileView extends StatelessWidget {
                           color: Color(0xFFF3F4F6),
                         ),
                         _buildMenuTile(
+                          icon: Icons.account_balance_wallet_outlined,
+                          iconColor: const Color(0xFF8B5CF6),
+                          title: 'StyleHub Wallet',
+                          subtitle: 'View balance, add money & wallet transactions',
+                          onTap: () => Get.toNamed('/wallet'),
+                        ),
+                        const Divider(
+                          height: 1,
+                          indent: 56,
+                          color: Color(0xFFF3F4F6),
+                        ),
+                        _buildMenuTile(
                           icon: Icons.favorite_border,
                           iconColor: const Color(0xFFE91E63),
                           title: 'My Saved Wishlist',

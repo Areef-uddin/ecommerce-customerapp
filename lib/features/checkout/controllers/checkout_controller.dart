@@ -24,6 +24,7 @@ class CheckoutController extends GetxController {
   final placedOrder = Rxn<OrderModel>();
   final pendingPaymentVerification = Rxn<Map<String, dynamic>>();
   final paymentVerificationError = ''.obs;
+  final walletBalance = 0.0.obs;
 
   String? get _couponCode {
     if (!Get.isRegistered<CartController>()) return null;
@@ -43,6 +44,19 @@ class CheckoutController extends GetxController {
   void onInit() {
     super.onInit();
     fetchAddresses();
+    fetchWalletBalance();
+  }
+
+  Future<void> fetchWalletBalance() async {
+    try {
+      final res = await ApiClient.get('/auth/wallet/');
+      if (res.data is Map) {
+        walletBalance.value = double.tryParse(
+              (res.data as Map)['wallet_balance']?.toString() ?? '0',
+            ) ??
+            0.0;
+      }
+    } catch (_) {}
   }
 
   @override
@@ -234,8 +248,55 @@ class CheckoutController extends GetxController {
       return;
     }
 
+    if (selectedPaymentMethod.value == 'Wallet') {
+      await placeWalletOrder();
+      return;
+    }
+
     // PhonePe, Paytm, or Razorpay opens the real Razorpay standard gateway modal
     await startRazorpayPayment(preferredMethod: selectedPaymentMethod.value);
+  }
+
+  Future<void> placeWalletOrder() async {
+    final total = Get.isRegistered<CartController>()
+        ? Get.find<CartController>().finalTotal
+        : 0.0;
+    if (walletBalance.value < total) {
+      Get.snackbar(
+        'Insufficient Wallet Balance',
+        'Available: ₹${walletBalance.value.toStringAsFixed(2)}. Add ₹${(total - walletBalance.value).toStringAsFixed(2)} to pay with Wallet.',
+      );
+      return;
+    }
+    try {
+      isPlacingOrder.value = true;
+      final res = await ApiClient.post(
+        ApiEndpoints.orders,
+        data: {
+          'address_id': selectedAddressId.value,
+          'payment_method': 'Wallet',
+          if (_couponCode != null) 'coupon_code': _couponCode,
+        },
+      );
+      placedOrder.value = OrderModel.fromJson(res.data);
+      await fetchWalletBalance();
+      if (Get.isRegistered<CartController>()) {
+        await Get.find<CartController>().fetchCart();
+      }
+      if (Get.isRegistered<OrdersController>()) {
+        Get.find<OrdersController>().fetchOrders();
+      }
+      Get.offNamed(AppRoutes.orderPlaced, arguments: {'cancelled': false, 'order': placedOrder.value});
+    } catch (e) {
+      var message = 'Could not complete wallet order. Please retry.';
+      if (e is DioException && e.response?.data is Map) {
+        final detail = (e.response!.data as Map)['detail'];
+        if (detail is String && detail.isNotEmpty) message = detail;
+      }
+      Get.snackbar('Wallet Payment Failed', message);
+    } finally {
+      isPlacingOrder.value = false;
+    }
   }
 
   Future<void> placeCodOrder() async {

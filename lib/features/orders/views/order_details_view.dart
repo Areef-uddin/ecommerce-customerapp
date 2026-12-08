@@ -2,6 +2,7 @@ import '../models/order_model.dart';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/routes/app_routes.dart';
@@ -192,6 +193,63 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Cancelled Status & Location Card
+                    if (isCancelled) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        margin: const EdgeInsets.only(bottom: 18),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFFECACA)),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFDC2626),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.cancel_outlined,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Order Cancelled',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14,
+                                      color: Color(0xFF991B1B),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    order.shipment != null &&
+                                            order.shipment!.currentLocation.isNotEmpty
+                                        ? 'Location: ${order.shipment!.currentLocation}'
+                                        : 'Cancelled by Customer',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFFB91C1C),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     // Tracking Number Quick Card (hidden for returned/refunded/cancelled orders)
                     if (!isReturnedOrRefunded && !isCancelled) ...[
                       InkWell(
@@ -896,16 +954,48 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                         });
                       })(),
                       const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () => Get.toNamed(
-                            AppRoutes.orderTracking,
-                            arguments: order,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed: () => Get.toNamed(
+                                AppRoutes.orderTracking,
+                                arguments: order,
+                              ),
+                              icon: const Icon(Icons.local_shipping_outlined),
+                              label: const Text('Track Order Live'),
+                            ),
                           ),
-                          icon: const Icon(Icons.local_shipping_outlined),
-                          label: const Text('Track Order Live'),
-                        ),
+                          if (order.orderStatus.toLowerCase() != 'delivered') ...[
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () =>
+                                    _showRescheduleSheet(context, order),
+                                icon: const Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 16,
+                                ),
+                                label: const Text(
+                                  'Reschedule',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.primary,
+                                  side: const BorderSide(
+                                    color: AppColors.primary,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 13,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 12),
                     ],
@@ -937,6 +1027,137 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
           ),
         );
       }),
+    );
+  }
+
+  void _showRescheduleSheet(BuildContext context, OrderModel order) {
+    final dates = List.generate(
+      4,
+      (i) => DateFormat('EEE, dd MMM').format(
+        DateTime.now().add(Duration(days: i + 1)),
+      ),
+    );
+    const slots = [
+      '10:00 AM - 1:00 PM',
+      '1:00 PM - 4:00 PM',
+      '4:00 PM - 7:00 PM',
+    ];
+    final selectedDate = dates.first.obs;
+    final selectedSlot = slots.first.obs;
+
+    Get.bottomSheet(
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Obx(
+          () => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Reschedule Delivery',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Current ETA: ${order.estimatedDelivery}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Select New Date',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: dates.map((d) {
+                  final sel = selectedDate.value == d;
+                  return ChoiceChip(
+                    label: Text(d),
+                    selected: sel,
+                    selectedColor: AppColors.primaryLight,
+                    labelStyle: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: sel ? AppColors.primary : AppColors.textPrimary,
+                    ),
+                    onSelected: (_) => selectedDate.value = d,
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Preferred Time Slot',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: slots.map((s) {
+                  final sel = selectedSlot.value == s;
+                  return ChoiceChip(
+                    label: Text(s),
+                    selected: sel,
+                    selectedColor: AppColors.primaryLight,
+                    labelStyle: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: sel ? AppColors.primary : AppColors.textPrimary,
+                    ),
+                    onSelected: (_) => selectedSlot.value = s,
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: controller.isReschedulingOrder.value
+                      ? null
+                      : () async {
+                          final ok = await controller.rescheduleOrder(
+                            order.id,
+                            selectedDate.value,
+                            selectedSlot.value,
+                          );
+                          if (ok && (Get.isBottomSheetOpen ?? false)) {
+                            Get.back();
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: controller.isReschedulingOrder.value
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text(
+                          'Confirm Reschedule',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

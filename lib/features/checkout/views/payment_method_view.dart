@@ -144,14 +144,99 @@ class _PaymentMethodViewState extends State<PaymentMethodView> {
 
                         // Payment Option 1: Online Payment (with logos row)
                         _buildOnlinePaymentCard(
-                          isSelected: selectedMethod != 'Cash on Delivery',
+                          isSelected: selectedMethod != 'Cash on Delivery' && selectedMethod != 'Wallet',
                           onTap: () =>
                               checkoutController.selectedPaymentMethod.value =
                                   'Razorpay',
                         ),
                         const SizedBox(height: 14),
 
-                        // Payment Option 2: Cash on Delivery
+                        // Payment Option 2: StyleHub Wallet
+                        Obx(() {
+                          final bal = checkoutController.walletBalance.value;
+                          final isSel = checkoutController.selectedPaymentMethod.value == 'Wallet';
+                          return GestureDetector(
+                            onTap: () => checkoutController.selectedPaymentMethod.value = 'Wallet',
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: isSel ? const Color(0xFFFFF1F2) : Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isSel ? AppColors.primary : const Color(0xFFE2E8F0),
+                                  width: isSel ? 1.8 : 1,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Icon(
+                                      Icons.account_balance_wallet_outlined,
+                                      color: AppColors.primary,
+                                      size: 24,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'StyleHub Wallet',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 15,
+                                            color: Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Available Balance: ₹${bal.toStringAsFixed(2)}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: bal >= cartTotal
+                                                ? const Color(0xFF15803D)
+                                                : const Color(0xFFDC2626),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (bal < cartTotal)
+                                    TextButton(
+                                      onPressed: () async {
+                                        await Get.toNamed(AppRoutes.wallet);
+                                        await checkoutController.fetchWalletBalance();
+                                      },
+                                      child: const Text(
+                                        'Add Money',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    Icon(
+                                      isSel
+                                          ? Icons.radio_button_checked
+                                          : Icons.radio_button_off,
+                                      color: isSel ? AppColors.primary : const Color(0xFF94A3B8),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                        const SizedBox(height: 14),
+
+                        // Payment Option 3: Cash on Delivery
                         _buildCodPaymentCard(
                           isSelected: selectedMethod == 'Cash on Delivery',
                           onTap: () =>

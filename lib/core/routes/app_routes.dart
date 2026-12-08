@@ -19,6 +19,7 @@ abstract class AppRoutes {
   static const returnRefund = '/return-refund';
   static const wishlist = '/wishlist';
   static const profile = '/profile';
+  static const wallet = '/wallet';
   static const helpSupport = '/help-support';
   static const notifications = '/notifications';
   static const virtualTryOn = '/virtual-tryon';
