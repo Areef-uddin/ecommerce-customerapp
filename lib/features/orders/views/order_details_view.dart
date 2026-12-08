@@ -568,7 +568,10 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                     ],
                     if ((order.returnEligible &&
                             order.items.any((item) => !order.returns.any(
-                                  (r) => r.orderItemId == item.id && r.status != 'Rejected',
+                                  (r) =>
+                                      r.orderItemId == item.id &&
+                                      r.status != 'Rejected' &&
+                                      r.status != 'Cancelled',
                                 ))) ||
                         order.returns.isEmpty) ...[
                       // Return / Refund Action for every order according to its status

@@ -24,11 +24,38 @@ class OrdersController extends GetxController {
   Timer? _refreshTimer;
 
   // Return & Refund State
-  final selectedReason = 'Size too small'.obs;
+  final returnStep = 0.obs;
+  final selectedReason = 'Damaged product'.obs;
   final customReason = ''.obs;
+  final issueDescription = ''.obs;
+  final resolutionType = 'Refund'.obs;
+  final refundMethod = 'Original Payment Method'.obs;
+  final upiId = ''.obs;
+  final bankAccountName = ''.obs;
+  final bankAccountNumber = ''.obs;
+  final bankIfsc = ''.obs;
   final pickupType = 'Pickup'.obs;
+  final pickupDate = ''.obs;
+  final pickupTimeSlot = '10:00 AM - 1:00 PM'.obs;
   final isSubmittingReturn = false.obs;
+  final isCancellingReturn = false.obs;
   final selectedReturnItemId = RxnInt();
+
+  void resetReturnWizard() {
+    returnStep.value = 0;
+    selectedReason.value = 'Damaged product';
+    customReason.value = '';
+    issueDescription.value = '';
+    resolutionType.value = 'Refund';
+    refundMethod.value = 'Original Payment Method';
+    upiId.value = '';
+    bankAccountName.value = '';
+    bankAccountNumber.value = '';
+    bankIfsc.value = '';
+    pickupType.value = 'Pickup';
+    pickupDate.value = '';
+    pickupTimeSlot.value = '10:00 AM - 1:00 PM';
+  }
   final isBuyingAgain = false.obs;
   final isCancellingOrder = false.obs;
   bool _isFetchingOrders = false;
@@ -229,7 +256,7 @@ class OrdersController extends GetxController {
       final previousOrderId = currentOrder.value?.id;
       currentOrder.value = order;
       final returnedItemIds = order.returns
-          .where((r) => r.status != 'Rejected')
+          .where((r) => r.status != 'Rejected' && r.status != 'Cancelled')
           .map((r) => r.orderItemId)
           .toSet();
       if (previousOrderId != order.id ||
@@ -286,6 +313,25 @@ class OrdersController extends GetxController {
         Get.snackbar('Enter reason', 'Please enter a reason for your return/refund.');
         return;
       }
+      String accountDetails = '';
+      if (resolutionType.value == 'Refund') {
+        if (refundMethod.value == 'UPI') {
+          if (upiId.value.trim().isEmpty || !upiId.value.contains('@')) {
+            Get.snackbar('Enter UPI ID', 'Please enter a valid UPI ID (e.g. name@upi).');
+            return;
+          }
+          accountDetails = upiId.value.trim();
+        } else if (refundMethod.value == 'Bank Account') {
+          if (bankAccountNumber.value.trim().isEmpty || bankIfsc.value.trim().isEmpty) {
+            Get.snackbar('Enter bank details', 'Please enter your bank account number and IFSC.');
+            return;
+          }
+          final acct = bankAccountNumber.value.trim();
+          final masked = acct.length > 4 ? '****${acct.substring(acct.length - 4)}' : acct;
+          accountDetails = '${bankAccountName.value.trim()} • $masked • ${bankIfsc.value.trim().toUpperCase()}';
+        }
+      }
+
       isSubmittingReturn.value = true;
       await ApiClient.post(
         ApiEndpoints.returns,
@@ -293,17 +339,25 @@ class OrdersController extends GetxController {
           'order_id': orderId,
           'order_item_id': itemId,
           'reason': reasonText,
+          'issue_description': issueDescription.value.trim(),
+          'resolution_type': resolutionType.value,
+          'refund_method': resolutionType.value == 'Refund'
+              ? refundMethod.value
+              : resolutionType.value,
+          'refund_account_details': accountDetails,
           'pickup_type': pickupType.value,
+          'pickup_date': pickupDate.value,
+          'pickup_time_slot': pickupType.value == 'Pickup' ? pickupTimeSlot.value : '',
         },
       );
 
-      customReason.value = '';
+      resetReturnWizard();
       await Future.wait([
         fetchOrderDetail(orderId, silent: true),
         fetchOrders(silent: true),
       ]);
       Get.snackbar(
-        'Return & Refund Requested',
+        'Return Request Submitted!',
         'Your request is now visible to the admin team and live updates will appear here.',
       );
     } catch (e) {
@@ -324,6 +378,33 @@ class OrdersController extends GetxController {
       Get.snackbar('Return unavailable', message);
     } finally {
       isSubmittingReturn.value = false;
+    }
+  }
+
+  Future<bool> cancelReturn(int orderId, int returnId) async {
+    if (isCancellingReturn.value) return false;
+    isCancellingReturn.value = true;
+    try {
+      await ApiClient.post('${ApiEndpoints.returns}$returnId/cancel_return/');
+      await Future.wait([
+        fetchOrderDetail(orderId, silent: true),
+        fetchOrders(silent: true),
+      ]);
+      Get.snackbar(
+        'Return Cancelled',
+        'Your return request has been cancelled.',
+      );
+      return true;
+    } catch (e) {
+      var message = 'Could not cancel return request.';
+      if (e is DioException && e.response?.data is Map) {
+        final detail = (e.response!.data as Map)['detail'];
+        if (detail is String && detail.isNotEmpty) message = detail;
+      }
+      Get.snackbar('Cannot Cancel', message);
+      return false;
+    } finally {
+      isCancellingReturn.value = false;
     }
   }
 

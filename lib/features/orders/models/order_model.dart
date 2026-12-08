@@ -165,9 +165,16 @@ class ReturnRequestModel {
   final int orderItemId;
   final String productName;
   final String reason;
+  final String issueDescription;
+  final String resolutionType;
+  final String refundMethod;
+  final String refundAccountDetails;
   final String pickupType;
+  final String pickupDate;
+  final String pickupTimeSlot;
   final String status;
   final double refundAmount;
+  final String gatewayRefundId;
   final String createdAt;
   final List<ReturnTimelineModel> timeline;
 
@@ -176,9 +183,16 @@ class ReturnRequestModel {
     required this.orderItemId,
     required this.productName,
     required this.reason,
+    this.issueDescription = '',
+    this.resolutionType = 'Refund',
+    this.refundMethod = 'Original Payment Method',
+    this.refundAccountDetails = '',
     required this.pickupType,
+    this.pickupDate = '',
+    this.pickupTimeSlot = '',
     required this.status,
     required this.refundAmount,
+    this.gatewayRefundId = '',
     required this.createdAt,
     this.timeline = const [],
   });
@@ -198,9 +212,16 @@ class ReturnRequestModel {
       orderItemId: int.tryParse(json['order_item'].toString()) ?? 0,
       productName: json['product_name']?.toString() ?? '',
       reason: json['reason']?.toString() ?? '',
+      issueDescription: json['issue_description']?.toString() ?? '',
+      resolutionType: json['resolution_type']?.toString() ?? 'Refund',
+      refundMethod: json['refund_method']?.toString() ?? 'Original Payment Method',
+      refundAccountDetails: json['refund_account_details']?.toString() ?? '',
       pickupType: json['pickup_type']?.toString() ?? 'Pickup',
+      pickupDate: json['pickup_date']?.toString() ?? '',
+      pickupTimeSlot: json['pickup_time_slot']?.toString() ?? '',
       status: json['status']?.toString() ?? 'Initiated',
       refundAmount: double.tryParse(json['refund_amount'].toString()) ?? 0,
+      gatewayRefundId: json['gateway_refund_id']?.toString() ?? '',
       createdAt: json['created_at']?.toString() ?? '',
       timeline: history,
     );
