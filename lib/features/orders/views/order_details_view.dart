@@ -84,6 +84,15 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
         ),
         actions: [
+          Obx(() {
+            final ord = controller.currentOrder.value;
+            if (ord == null) return const SizedBox.shrink();
+            return IconButton(
+              tooltip: 'Download Invoice',
+              icon: const Icon(Icons.download_outlined, color: AppColors.primary),
+              onPressed: () => controller.downloadInvoice(ord.id),
+            );
+          }),
           IconButton(
             icon: const Icon(Icons.refresh, color: AppColors.primary),
             onPressed: () {
@@ -162,6 +171,14 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
         }
 
         final firstItem = order.items.isNotEmpty ? order.items.first : null;
+        final isReturnedOrRefunded =
+            order.returns.any(
+              (r) => r.status != 'Cancelled' && r.status != 'Rejected',
+            ) ||
+            order.paymentStatus == 'Refunded' ||
+            order.paymentStatus == 'Partially Refunded' ||
+            order.paymentStatus == 'Refund Pending';
+        final isCancelled = order.orderStatus.toLowerCase() == 'cancelled';
 
         return RefreshIndicator(
           color: AppColors.primary,
@@ -175,8 +192,9 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Tracking Number Quick Card
-                    InkWell(
+                    // Tracking Number Quick Card (hidden for returned/refunded/cancelled orders)
+                    if (!isReturnedOrRefunded && !isCancelled) ...[
+                      InkWell(
                       onTap: () =>
                           Get.toNamed('/order-tracking', arguments: order.id),
                       borderRadius: BorderRadius.circular(14),
@@ -270,6 +288,7 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                       ),
                     ),
                     const SizedBox(height: 18),
+                    ],
 
                     // Product Info Card with "Buy Again" button matching Screen 16
                     if (firstItem != null) ...[
@@ -750,117 +769,165 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                         ),
                       ),
                     ],
-                    // Vertical Tracking Stepper matching Screen 16
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Delivery Timeline',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                    // Vertical Delivery Timeline (hidden when returned, refunded, or cancelled)
+                    if (!isReturnedOrRefunded && !isCancelled) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Delivery Timeline',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                        TextButton.icon(
+                          TextButton.icon(
+                            onPressed: () => Get.toNamed(
+                              AppRoutes.orderTracking,
+                              arguments: order,
+                            ),
+                            icon: const Icon(
+                              Icons.open_in_new,
+                              size: 14,
+                              color: AppColors.primary,
+                            ),
+                            label: const Text(
+                              'Full Tracking',
+                              style: TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      ...(() {
+                        final milestones = order.shipment?.milestones ?? const [];
+                        final steps = milestones.isNotEmpty
+                            ? milestones
+                                  .map(
+                                    (m) => {
+                                      'title': m.title,
+                                      'subtitle': m.location.isNotEmpty
+                                          ? '${m.dateFormatted} • ${m.location}'
+                                          : m.dateFormatted,
+                                      'done': m.isCompleted,
+                                    },
+                                  )
+                                  .toList()
+                            : order.timeline
+                                  .map(
+                                    (s) => {
+                                      'title': s.statusStep,
+                                      'subtitle': s.dateText,
+                                      'done': s.isCompleted,
+                                    },
+                                  )
+                                  .toList();
+                        return List.generate(steps.length, (idx) {
+                          final step = steps[idx];
+                          final isLast = idx == steps.length - 1;
+                          final isDone = step['done'] as bool;
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Column(
+                                children: [
+                                  Container(
+                                    width: 16,
+                                    height: 16,
+                                    decoration: BoxDecoration(
+                                      color: isDone
+                                          ? const Color(0xFF10B981)
+                                          : Colors.grey.shade300,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: isDone
+                                        ? const Icon(
+                                            Icons.check,
+                                            size: 10,
+                                            color: Colors.white,
+                                          )
+                                        : null,
+                                  ),
+                                  if (!isLast)
+                                    Container(
+                                      width: 2,
+                                      height: 38,
+                                      color: isDone
+                                          ? const Color(0xFF10B981)
+                                          : Colors.grey.shade300,
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        step['title'] as String,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 14,
+                                          color: isDone
+                                              ? AppColors.textPrimary
+                                              : AppColors.textMuted,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        step['subtitle'] as String,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        });
+                      })(),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
                           onPressed: () => Get.toNamed(
                             AppRoutes.orderTracking,
                             arguments: order,
                           ),
-                          icon: const Icon(
-                            Icons.open_in_new,
-                            size: 14,
-                            color: AppColors.primary,
-                          ),
-                          label: const Text(
-                            'Full Tracking',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                            ),
-                          ),
+                          icon: const Icon(Icons.local_shipping_outlined),
+                          label: const Text('Track Order Live'),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    ...order.timeline.map((step) {
-                      final isLast =
-                          order.timeline.indexOf(step) ==
-                          order.timeline.length - 1;
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Column(
-                            children: [
-                              Container(
-                                width: 16,
-                                height: 16,
-                                decoration: BoxDecoration(
-                                  color: step.isCompleted
-                                      ? const Color(0xFF10B981)
-                                      : Colors.grey.shade300,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: step.isCompleted
-                                    ? const Icon(
-                                        Icons.check,
-                                        size: 10,
-                                        color: Colors.white,
-                                      )
-                                    : null,
-                              ),
-                              if (!isLast)
-                                Container(
-                                  width: 2,
-                                  height: 38,
-                                  color: step.isCompleted
-                                      ? const Color(0xFF10B981)
-                                      : Colors.grey.shade300,
-                                ),
-                            ],
-                          ),
-                          const SizedBox(width: 16),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  step.statusStep,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
-                                    color: step.isCompleted
-                                        ? AppColors.textPrimary
-                                        : AppColors.textMuted,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  step.dateText,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      );
-                    }),
-                    const SizedBox(height: 24),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
 
-                    // Track Order Button
+                    // Download Invoice Button
                     SizedBox(
                       width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: () => Get.toNamed(
-                          AppRoutes.orderTracking,
-                          arguments: order,
+                      child: OutlinedButton.icon(
+                        onPressed: () => controller.downloadInvoice(order.id),
+                        icon: const Icon(Icons.download_outlined, size: 18),
+                        label: const Text(
+                          'Download Invoice',
+                          style: TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        icon: const Icon(Icons.local_shipping_outlined),
-                        label: const Text('Track Order Live'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primary,
+                          side: const BorderSide(color: AppColors.primary),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
                       ),
                     ),
                   ],

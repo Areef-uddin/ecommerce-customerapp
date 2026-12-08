@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
@@ -499,6 +500,21 @@ class OrdersController extends GetxController {
       return false;
     } finally {
       isCancellingOrder.value = false;
+    }
+  }
+
+  Future<void> downloadInvoice(int orderId) async {
+    final token = StorageService.getAccessToken() ?? '';
+    if (token.isEmpty) {
+      Get.snackbar('Sign in required', 'Please sign in to download your invoice.');
+      return;
+    }
+    final uri = Uri.parse(
+      '${ApiEndpoints.baseUrl}${ApiEndpoints.orders}$orderId/invoice/?token=${Uri.encodeComponent(token)}&download=1',
+    );
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched) {
+      Get.snackbar('Download failed', 'Could not open invoice download.');
     }
   }
 }
