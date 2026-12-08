@@ -682,8 +682,12 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                       ),
                     ],
 
-                    // Order Cancellation Button if placed/processing
-                    if (order.orderStatus == 'Order Placed' || order.orderStatus == 'Processing') ...[
+                    // Order Cancellation Button if placed/processing and no active/completed return or refund
+                    if ((order.orderStatus == 'Order Placed' || order.orderStatus == 'Processing') &&
+                        !order.returns.any((r) => r.status != 'Cancelled' && r.status != 'Rejected') &&
+                        order.paymentStatus != 'Refunded' &&
+                        order.paymentStatus != 'Partially Refunded' &&
+                        order.paymentStatus != 'Refund Pending') ...[
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(14),

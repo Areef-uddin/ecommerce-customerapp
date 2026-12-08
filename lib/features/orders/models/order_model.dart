@@ -170,6 +170,7 @@ class ReturnRequestModel {
   final String refundMethod;
   final String refundAccountDetails;
   final String pickupType;
+  final String pickupAddress;
   final String pickupDate;
   final String pickupTimeSlot;
   final String status;
@@ -188,6 +189,7 @@ class ReturnRequestModel {
     this.refundMethod = 'Original Payment Method',
     this.refundAccountDetails = '',
     required this.pickupType,
+    this.pickupAddress = '',
     this.pickupDate = '',
     this.pickupTimeSlot = '',
     required this.status,
@@ -217,6 +219,7 @@ class ReturnRequestModel {
       refundMethod: json['refund_method']?.toString() ?? 'Original Payment Method',
       refundAccountDetails: json['refund_account_details']?.toString() ?? '',
       pickupType: json['pickup_type']?.toString() ?? 'Pickup',
+      pickupAddress: json['pickup_address']?.toString() ?? '',
       pickupDate: json['pickup_date']?.toString() ?? '',
       pickupTimeSlot: json['pickup_time_slot']?.toString() ?? '',
       status: json['status']?.toString() ?? 'Initiated',

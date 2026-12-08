@@ -433,12 +433,16 @@ class MyOrdersView extends StatelessWidget {
                     onPressed: () =>
                         Get.toNamed(AppRoutes.returnRefund, arguments: order),
                     icon: const Icon(Icons.rotate_left_rounded, size: 16),
-                    label: const FittedBox(
+                    label: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        'Track Return & Refund',
+                        latestReturn.resolutionType == 'Exchange'
+                            ? 'Track Exchange'
+                            : latestReturn.resolutionType == 'Replacement'
+                                ? 'Track Replacement'
+                                : 'Track Return & Refund',
                         maxLines: 1,
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                       ),
                     ),
                     style: ElevatedButton.styleFrom(

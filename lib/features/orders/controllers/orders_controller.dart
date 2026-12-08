@@ -35,6 +35,8 @@ class OrdersController extends GetxController {
   final bankAccountNumber = ''.obs;
   final bankIfsc = ''.obs;
   final pickupType = 'Pickup'.obs;
+  final useCustomPickupAddress = false.obs;
+  final customPickupAddress = ''.obs;
   final pickupDate = ''.obs;
   final pickupTimeSlot = '10:00 AM - 1:00 PM'.obs;
   final isSubmittingReturn = false.obs;
@@ -53,6 +55,8 @@ class OrdersController extends GetxController {
     bankAccountNumber.value = '';
     bankIfsc.value = '';
     pickupType.value = 'Pickup';
+    useCustomPickupAddress.value = false;
+    customPickupAddress.value = '';
     pickupDate.value = '';
     pickupTimeSlot.value = '10:00 AM - 1:00 PM';
   }
@@ -346,6 +350,11 @@ class OrdersController extends GetxController {
               : resolutionType.value,
           'refund_account_details': accountDetails,
           'pickup_type': pickupType.value,
+          'pickup_address': pickupType.value == 'Pickup'
+              ? (useCustomPickupAddress.value
+                  ? customPickupAddress.value.trim()
+                  : (currentOrder.value?.deliveryAddress ?? ''))
+              : '',
           'pickup_date': pickupDate.value,
           'pickup_time_slot': pickupType.value == 'Pickup' ? pickupTimeSlot.value : '',
         },

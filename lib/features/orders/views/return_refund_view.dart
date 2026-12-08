@@ -403,7 +403,7 @@ class ReturnRefundView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Return #RR${returnRequest.id} • $status',
+                          '${returnRequest.resolutionType} #RR${returnRequest.id} • $status',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
@@ -569,13 +569,19 @@ class ReturnRefundView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.timeline, color: AppColors.primary, size: 20),
-                  SizedBox(width: 8),
+                  const Icon(Icons.timeline, color: AppColors.primary, size: 20),
+                  const SizedBox(width: 8),
                   Text(
-                    'Return Tracking',
-                    style: TextStyle(
+                    returnRequest.resolutionType == 'Exchange'
+                        ? 'Exchange Tracking'
+                        : returnRequest.resolutionType == 'Replacement'
+                            ? 'Replacement Tracking'
+                            : returnRequest.resolutionType == 'Store Credit'
+                                ? 'Return & Store Credit Tracking'
+                                : 'Return & Refund Tracking',
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary,
@@ -641,6 +647,10 @@ class ReturnRefundView extends StatelessWidget {
                       ? '${returnRequest.pickupDate} • ${returnRequest.pickupTimeSlot}'
                       : returnRequest.pickupDate,
                 ),
+              ],
+              if (returnRequest.pickupAddress.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                _buildRefundRow('Pickup Address', returnRequest.pickupAddress),
               ],
               if (returnRequest.gatewayRefundId.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -759,10 +769,9 @@ class ReturnRefundView extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: () =>
-                    Get.toNamed(AppRoutes.orderTracking, arguments: order),
-                icon: const Icon(Icons.local_shipping_outlined, size: 16),
-                label: const Text('Delivery Info'),
+                onPressed: () => Get.offNamed(AppRoutes.myOrders),
+                icon: const Icon(Icons.shopping_bag_outlined, size: 16),
+                label: const Text('My Orders'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF0F172A),
                   side: const BorderSide(color: Color(0xFFCBD5E1)),
@@ -793,10 +802,15 @@ class ReturnRefundView extends StatelessWidget {
     if (status == 'Refund Pending') currentStageIdx = 2;
     if (status == 'Refund Processed') currentStageIdx = 3;
 
+    final isExchange = request.resolutionType == 'Exchange';
+    final isReplacement = request.resolutionType == 'Replacement';
+    final isStoreCredit = request.resolutionType == 'Store Credit';
+    final resLabel = request.resolutionType;
+
     final stages = [
       {
-        'title': 'Return Requested',
-        'desc': 'Return request submitted by customer.',
+        'title': '$resLabel Requested',
+        'desc': '$resLabel request submitted by customer.',
         'detail': 'Reason: ${request.reason}',
         'date': request.createdAt.length >= 10
             ? request.createdAt.substring(0, 10)
@@ -824,14 +838,23 @@ class ReturnRefundView extends StatelessWidget {
         'statuses': 'Pickup Received',
       },
       {
-        'title': 'Refund Completed',
-        'desc':
-            'Refund of ₹${request.refundAmount.toStringAsFixed(2)} processed.',
-        'detail': 'Via ${request.refundMethod}',
+        'title': isExchange
+            ? 'Exchange Processed'
+            : isReplacement
+                ? 'Replacement Processed'
+                : isStoreCredit
+                    ? 'Store Credit Added'
+                    : 'Refund Completed',
+        'desc': (isExchange || isReplacement)
+            ? '$resLabel approved and queued for dispatch.'
+            : 'Amount of ₹${request.refundAmount.toStringAsFixed(2)} processed.',
+        'detail': (isExchange || isReplacement)
+            ? 'Resolution: $resLabel'
+            : 'Via ${request.refundMethod}',
         'date': status == 'Refund Processed'
             ? 'Completed'
             : status == 'Refund Pending'
-                ? 'Processing in bank'
+                ? 'Processing'
                 : 'Pending inspection',
         'statuses': 'Refund Pending,Refund Processed',
       },
@@ -1803,43 +1826,121 @@ class ReturnRefundView extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           if (controller.pickupType.value == 'Pickup') ...[
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Pickup Address',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
-                    ),
+            const Text(
+              'Pickup Address',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            GestureDetector(
+              onTap: () => controller.useCustomPickupAddress.value = false,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: !controller.useCustomPickupAddress.value
+                      ? AppColors.primaryLight
+                      : Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: !controller.useCustomPickupAddress.value
+                        ? AppColors.primary
+                        : AppColors.border,
+                    width: !controller.useCustomPickupAddress.value ? 1.5 : 1,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${order.customerName} (${order.addressType})',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      !controller.useCustomPickupAddress.value
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                      size: 20,
+                      color: !controller.useCustomPickupAddress.value
+                          ? AppColors.primary
+                          : AppColors.textMuted,
                     ),
-                  ),
-                  Text(
-                    order.deliveryAddress,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Same as Delivery Address (${order.addressType})',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${order.customerName} • ${order.deliveryAddress}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
+            const SizedBox(height: 10),
+            GestureDetector(
+              onTap: () => controller.useCustomPickupAddress.value = true,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: controller.useCustomPickupAddress.value
+                      ? AppColors.primaryLight
+                      : Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: controller.useCustomPickupAddress.value
+                        ? AppColors.primary
+                        : AppColors.border,
+                    width: controller.useCustomPickupAddress.value ? 1.5 : 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      controller.useCustomPickupAddress.value
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                      size: 20,
+                      color: controller.useCustomPickupAddress.value
+                          ? AppColors.primary
+                          : AppColors.textMuted,
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'Enter a different / manual pickup address',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (controller.useCustomPickupAddress.value) ...[
+              const SizedBox(height: 10),
+              TextField(
+                maxLines: 3,
+                maxLength: 300,
+                onChanged: (v) => controller.customPickupAddress.value = v,
+                decoration: _inputDecoration(
+                  'Enter full pickup address (House/Flat, Street, City, Pincode, Phone)...',
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             const Text(
               'Pickup Date',
@@ -1926,7 +2027,18 @@ class ReturnRefundView extends StatelessWidget {
               Expanded(
                 flex: 2,
                 child: ElevatedButton(
-                  onPressed: () => controller.returnStep.value = 3,
+                  onPressed: () {
+                    if (controller.pickupType.value == 'Pickup' &&
+                        controller.useCustomPickupAddress.value &&
+                        controller.customPickupAddress.value.trim().isEmpty) {
+                      Get.snackbar(
+                        'Enter pickup address',
+                        'Please enter the manual pickup address to continue.',
+                      );
+                      return;
+                    }
+                    controller.returnStep.value = 3;
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
@@ -2066,6 +2178,15 @@ class ReturnRefundView extends StatelessWidget {
                       ? 'Home Pickup (${controller.pickupDate.value} • ${controller.pickupTimeSlot.value})'
                       : 'Drop at Store',
                 ),
+                if (controller.pickupType.value == 'Pickup') ...[
+                  const SizedBox(height: 8),
+                  _buildRefundRow(
+                    'Pickup Address',
+                    controller.useCustomPickupAddress.value
+                        ? controller.customPickupAddress.value.trim()
+                        : order.deliveryAddress,
+                  ),
+                ],
                 const Divider(height: 22),
                 _buildRefundRow(
                   'Estimated Refund',
