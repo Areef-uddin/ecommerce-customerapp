@@ -1,3 +1,5 @@
+import '../../../core/constants/api_endpoints.dart';
+
 class ProductModel {
   final int id;
   final String name;
@@ -43,8 +45,11 @@ class ProductModel {
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
     String cleanUrl(String url) {
+      if (url.contains('onrender.com/media/')) {
+        return '${ApiEndpoints.serverHost}/media/${url.split('/media/').last}';
+      }
       if (url.startsWith('/media/') || url.startsWith('media/')) {
-        return 'https://ecommerce-backened-jsiy.onrender.com/${url.replaceAll(RegExp(r"^/+"), "")}';
+        return '${ApiEndpoints.serverHost}/${url.replaceAll(RegExp(r"^/+"), "")}';
       }
       return url;
     }
