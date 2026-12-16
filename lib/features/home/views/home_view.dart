@@ -679,14 +679,44 @@ class HomeView extends StatelessWidget {
                         height: 64,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
+                          color: AppColors.primaryLight,
                           border: Border.all(
                             color: const Color(0xFFE2E8F0),
                             width: 1.5,
                           ),
-                          image: DecorationImage(
-                            image: NetworkImage(cat.imageUrl),
-                            fit: BoxFit.cover,
-                          ),
+                        ),
+                        child: ClipOval(
+                          child: cat.imageUrl.trim().isNotEmpty
+                              ? Image.network(
+                                  cat.imageUrl,
+                                  width: 64,
+                                  height: 64,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Center(
+                                    child: Text(
+                                      cat.name.isNotEmpty
+                                          ? cat.name[0].toUpperCase()
+                                          : '?',
+                                      style: const TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : Center(
+                                  child: Text(
+                                    cat.name.isNotEmpty
+                                        ? cat.name[0].toUpperCase()
+                                        : '?',
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
                         ),
                       ),
                       const SizedBox(height: 6),
