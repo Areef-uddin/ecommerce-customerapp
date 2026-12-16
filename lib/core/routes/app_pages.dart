@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'app_routes.dart';
+import 'auth_middleware.dart';
 import '../../features/auth/views/splash_view.dart';
 import '../../features/auth/views/onboarding_view.dart';
 import '../../features/auth/views/login_view.dart';
@@ -37,25 +38,25 @@ class AppPages {
     GetPage(name: '/register', page: () => const LoginView()),
     GetPage(name: AppRoutes.forgotPassword, page: () => const ForgotPasswordView()),
     GetPage(name: AppRoutes.otp, page: () => const OtpVerificationView()),
-    GetPage(name: AppRoutes.home, page: () => const MainNavigationView()),
-    GetPage(name: AppRoutes.category, page: () => const CategoryView()),
-    GetPage(name: AppRoutes.products, page: () => const ProductListView()),
-    GetPage(name: AppRoutes.productDetail, page: () => const ProductDetailView()),
-    GetPage(name: AppRoutes.cart, page: () => const CartView()),
-    GetPage(name: AppRoutes.checkoutAddress, page: () => const AddressSelectionView()),
-    GetPage(name: AppRoutes.checkoutPayment, page: () => const PaymentMethodView()),
-    GetPage(name: AppRoutes.orderPlaced, page: () => const OrderPlacedView()),
-    GetPage(name: AppRoutes.orderTracking, page: () => const OrderTrackingView()),
-    GetPage(name: AppRoutes.myOrders, page: () => const MyOrdersView()),
-    GetPage(name: AppRoutes.orderDetails, page: () => const OrderDetailsView()),
-    GetPage(name: AppRoutes.returnRefund, page: () => const ReturnRefundView()),
-    GetPage(name: AppRoutes.wishlist, page: () => const WishlistView()),
-    GetPage(name: AppRoutes.profile, page: () => const ProfileView()),
-    GetPage(name: AppRoutes.wallet, page: () => const WalletView()),
-    GetPage(name: AppRoutes.helpSupport, page: () => const HelpSupportView()),
-    GetPage(name: AppRoutes.notifications, page: () => const NotificationsView()),
-    GetPage(name: AppRoutes.virtualTryOn, page: () => const VirtualTryOnView()),
-    GetPage(name: AppRoutes.referralHistory, page: () => const ReferralHistoryView()),
-    GetPage(name: AppRoutes.policyPage, page: () => const PolicyPageView()),
+    GetPage(name: AppRoutes.home, page: () => const MainNavigationView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.category, page: () => const CategoryView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.products, page: () => const ProductListView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.productDetail, page: () => const ProductDetailView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.cart, page: () => const CartView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.checkoutAddress, page: () => const AddressSelectionView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.checkoutPayment, page: () => const PaymentMethodView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.orderPlaced, page: () => const OrderPlacedView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.orderTracking, page: () => const OrderTrackingView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.myOrders, page: () => const MyOrdersView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.orderDetails, page: () => const OrderDetailsView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.returnRefund, page: () => const ReturnRefundView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.wishlist, page: () => const WishlistView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.profile, page: () => const ProfileView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.wallet, page: () => const WalletView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.helpSupport, page: () => const HelpSupportView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.notifications, page: () => const NotificationsView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.virtualTryOn, page: () => const VirtualTryOnView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.referralHistory, page: () => const ReferralHistoryView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.policyPage, page: () => const PolicyPageView(), middlewares: [AuthMiddleware()]),
   ];
 }

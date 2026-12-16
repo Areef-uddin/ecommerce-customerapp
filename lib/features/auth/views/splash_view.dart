@@ -44,18 +44,18 @@ class _SplashViewState extends State<SplashView> {
       return;
     }
 
-    // Check other direct web routes
-    if (path.contains('my-orders') || fragment.contains('my-orders')) {
-      if (StorageService.isLoggedIn) {
+    // Check other direct web routes (only when authenticated)
+    if (StorageService.isLoggedIn) {
+      if (path.contains('my-orders') || fragment.contains('my-orders')) {
         Get.offAllNamed('/my-orders');
         return;
+      } else if (path.contains('cart') || fragment.contains('cart')) {
+        Get.offAllNamed('/cart');
+        return;
+      } else if (path.contains('wishlist') || fragment.contains('wishlist')) {
+        Get.offAllNamed('/wishlist');
+        return;
       }
-    } else if (path.contains('cart') || fragment.contains('cart')) {
-      Get.offAllNamed('/cart');
-      return;
-    } else if (path.contains('wishlist') || fragment.contains('wishlist')) {
-      Get.offAllNamed('/wishlist');
-      return;
     }
 
     if (StorageService.isLoggedIn) {
