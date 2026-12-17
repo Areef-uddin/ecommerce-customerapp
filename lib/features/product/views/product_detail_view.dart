@@ -56,38 +56,23 @@ class _ProductDetailViewState extends State<ProductDetailView> {
         }
 
         final displayImages = product.images.isNotEmpty
-            ? (product.images.length >= 5
-                ? product.images.take(5).toList()
+            ? product.images
+            : (product.primaryImage.isNotEmpty
+                ? [product.primaryImage]
                 : [
-                    ...product.images,
-                    ...List.generate(5 - product.images.length, (i) => product.images[i % product.images.length])
-                  ])
-            : [
-                'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800',
-                'https://images.unsplash.com/photo-1578587018452-892bacefd3f2?w=800',
-                'https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800',
-                'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800',
-                'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800',
-              ];
+                    'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800',
+                  ]);
 
         final availableSizes = product.sizes.isNotEmpty ? product.sizes : ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-
-        final fashionColors = [
-          {'name': 'Yellow', 'color': const Color(0xFFFACC15)},
-          {'name': 'Black', 'color': const Color(0xFF1E293B)},
-          {'name': 'Pink', 'color': const Color(0xFFF472B6)},
-          {'name': 'Grey', 'color': const Color(0xFF94A3B8)},
-          {'name': 'Lavender', 'color': const Color(0xFFC084FC)},
-        ];
 
         return LayoutBuilder(
           builder: (context, constraints) {
             final isDesktop = constraints.maxWidth >= 900;
 
             if (isDesktop) {
-              return _buildDesktopLayout(product, displayImages, availableSizes, fashionColors);
+              return _buildDesktopLayout(product, displayImages, availableSizes);
             }
-            return _buildMobileLayout(product, displayImages, availableSizes, fashionColors);
+            return _buildMobileLayout(product, displayImages, availableSizes);
           },
         );
       }),
@@ -99,7 +84,6 @@ class _ProductDetailViewState extends State<ProductDetailView> {
     dynamic product,
     List<String> displayImages,
     List<String> availableSizes,
-    List<Map<String, dynamic>> fashionColors,
   ) {
     return Center(
       child: ConstrainedBox(
@@ -225,10 +209,10 @@ class _ProductDetailViewState extends State<ProductDetailView> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 14),
-
-                        // Clean Horizontal Thumbnails Row (Never overlaps image!)
-                        _buildHorizontalThumbnails(displayImages),
+                        if (displayImages.length > 1) ...[
+                          const SizedBox(height: 14),
+                          _buildHorizontalThumbnails(displayImages),
+                        ],
 
                         const SizedBox(height: 16),
 
@@ -256,7 +240,7 @@ class _ProductDetailViewState extends State<ProductDetailView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildProductInfo(product, fashionColors, availableSizes),
+                          _buildProductInfo(product, availableSizes),
                           const SizedBox(height: 24),
                           _buildActionButtons(product),
                           const SizedBox(height: 24),
@@ -279,7 +263,6 @@ class _ProductDetailViewState extends State<ProductDetailView> {
     dynamic product,
     List<String> displayImages,
     List<String> availableSizes,
-    List<Map<String, dynamic>> fashionColors,
   ) {
     return Center(
       child: ConstrainedBox(
@@ -419,11 +402,11 @@ class _ProductDetailViewState extends State<ProductDetailView> {
                         ],
                       ),
 
-                      // Horizontal Thumbnails Strip below hero image (Clean, zero overlap!)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                        child: _buildHorizontalThumbnails(displayImages),
-                      ),
+                      if (displayImages.length > 1)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                          child: _buildHorizontalThumbnails(displayImages),
+                        ),
 
                       // Details Section
                       Padding(
@@ -433,7 +416,7 @@ class _ProductDetailViewState extends State<ProductDetailView> {
                           children: [
                             _buildTryOnBannerCard(product),
                             const SizedBox(height: 12),
-                            _buildProductInfo(product, fashionColors, availableSizes),
+                            _buildProductInfo(product, availableSizes),
                             const SizedBox(height: 20),
                             _buildTrustBadgesCard(),
                           ],
@@ -587,10 +570,9 @@ class _ProductDetailViewState extends State<ProductDetailView> {
     );
   }
 
-  // Product Info (Title, Rating, Price, Color, Size, Description)
+  // Product Info (Title, Rating, Price, Quantity, Size, Description)
   Widget _buildProductInfo(
     dynamic product,
-    List<Map<String, dynamic>> fashionColors,
     List<String> availableSizes,
   ) {
     return Column(
@@ -736,37 +718,19 @@ class _ProductDetailViewState extends State<ProductDetailView> {
         ),
         const SizedBox(height: 20),
 
-        // Color Selector Header & Quantity Pill
+        // Quantity Selector Row
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Obx(() {
-              final selIdx = controller.selectedColorIndex.value;
-              final colorName = selIdx < fashionColors.length
-                  ? (fashionColors[selIdx]['name'] as String)
-                  : 'Yellow';
-              return Row(
-                children: [
-                  Text(
-                    'Color: ',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: const Color(0xFF0F172A),
-                    ),
-                  ),
-                  Text(
-                    colorName,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                      color: const Color(0xFFE11D48),
-                    ),
-                  ),
-                ],
-              );
-            }),
+            Text(
+              'Quantity',
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w800,
+                fontSize: 14,
+                color: const Color(0xFF0F172A),
+              ),
+            ),
 
             // Quantity Selector Pill: [ —   1   + ]
             Container(
@@ -809,44 +773,6 @@ class _ProductDetailViewState extends State<ProductDetailView> {
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 10),
-
-        // Color Circles in Scrollable Row
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: List.generate(fashionColors.length, (idx) {
-              return Obx(() {
-                final isSel = controller.selectedColorIndex.value == idx;
-                final c = fashionColors[idx]['color'] as Color;
-                return GestureDetector(
-                  onTap: () => controller.selectedColorIndex.value = idx,
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 10),
-                    padding: const EdgeInsets.all(2.5),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: isSel ? const Color(0xFF0F172A) : Colors.transparent,
-                        width: 2,
-                      ),
-                    ),
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: c,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0x22000000)),
-                      ),
-                    ),
-                  ),
-                );
-              });
-            }),
-          ),
         ),
         const SizedBox(height: 22),
 
