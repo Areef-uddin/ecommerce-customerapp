@@ -9,6 +9,7 @@ abstract class AppRoutes {
   static const category = '/category';
   static const products = '/products';
   static const productDetail = '/product-detail';
+  static const productSlug = '/product/:slug';
   static const cart = '/cart';
   static const checkoutAddress = '/checkout-address';
   static const checkoutPayment = '/checkout-payment';

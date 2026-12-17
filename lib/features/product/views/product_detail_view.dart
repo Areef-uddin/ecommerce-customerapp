@@ -25,8 +25,11 @@ class _ProductDetailViewState extends State<ProductDetailView> {
   void initState() {
     super.initState();
     _pageController = PageController();
-    final int productId = Get.arguments as int? ?? 1;
-    controller.fetchProductDetail(productId);
+    final slugParam = Get.parameters['slug'];
+    final dynamic target = (slugParam != null && slugParam.isNotEmpty)
+        ? slugParam
+        : (Get.arguments ?? 1);
+    controller.fetchProductDetail(target);
     cartController.fetchCart();
   }
 

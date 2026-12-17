@@ -1042,7 +1042,10 @@ class HomeView extends StatelessWidget {
     }
 
     return GestureDetector(
-      onTap: () => Get.toNamed('/product-detail', arguments: product.id),
+      onTap: () => Get.toNamed(
+        '/product/${product.slug.isNotEmpty ? product.slug : product.id}',
+        arguments: product.id,
+      ),
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,

@@ -42,6 +42,7 @@ class AppPages {
     GetPage(name: AppRoutes.category, page: () => const CategoryView(), middlewares: [AuthMiddleware()]),
     GetPage(name: AppRoutes.products, page: () => const ProductListView(), middlewares: [AuthMiddleware()]),
     GetPage(name: AppRoutes.productDetail, page: () => const ProductDetailView(), middlewares: [AuthMiddleware()]),
+    GetPage(name: AppRoutes.productSlug, page: () => const ProductDetailView(), middlewares: [AuthMiddleware()]),
     GetPage(name: AppRoutes.cart, page: () => const CartView(), middlewares: [AuthMiddleware()]),
     GetPage(name: AppRoutes.checkoutAddress, page: () => const AddressSelectionView(), middlewares: [AuthMiddleware()]),
     GetPage(name: AppRoutes.checkoutPayment, page: () => const PaymentMethodView(), middlewares: [AuthMiddleware()]),

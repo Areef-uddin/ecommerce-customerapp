@@ -284,7 +284,10 @@ class _WishlistViewState extends State<WishlistView> {
               fit: StackFit.expand,
               children: [
                 GestureDetector(
-                  onTap: () => Get.toNamed('/product-detail', arguments: product.id),
+                  onTap: () => Get.toNamed(
+                    '/product/${product.slug.isNotEmpty ? product.slug : product.id}',
+                    arguments: product.id,
+                  ),
                   child: ClipRRect(
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
                     child: Image.network(

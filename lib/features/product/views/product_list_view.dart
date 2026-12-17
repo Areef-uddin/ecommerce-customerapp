@@ -183,7 +183,10 @@ class _ProductListViewState extends State<ProductListView> {
     }
 
     return GestureDetector(
-      onTap: () => Get.toNamed('/product-detail', arguments: product.id),
+      onTap: () => Get.toNamed(
+        '/product/${product.slug.isNotEmpty ? product.slug : product.id}',
+        arguments: product.id,
+      ),
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,

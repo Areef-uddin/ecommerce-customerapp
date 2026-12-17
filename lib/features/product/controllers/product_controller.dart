@@ -64,10 +64,11 @@ class ProductController extends GetxController {
     }
   }
 
-  Future<void> fetchProductDetail(int id) async {
+  Future<void> fetchProductDetail(dynamic idOrSlug) async {
     try {
       isLoading.value = true;
-      final res = await ApiClient.get('${ApiEndpoints.products}$id/');
+      currentImageIndex.value = 0;
+      final res = await ApiClient.get('${ApiEndpoints.products}$idOrSlug/');
       currentProduct.value = ProductModel.fromJson(res.data);
       if (currentProduct.value != null && currentProduct.value!.sizes.isNotEmpty) {
         selectedSize.value = currentProduct.value!.sizes.first;
