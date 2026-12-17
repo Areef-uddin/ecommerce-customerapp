@@ -45,9 +45,6 @@ class ProductModel {
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
     String cleanUrl(String url) {
-      if (url.contains('onrender.com/media/')) {
-        return '${ApiEndpoints.serverHost}/media/${url.split('/media/').last}';
-      }
       if (url.startsWith('/media/') || url.startsWith('media/')) {
         return '${ApiEndpoints.serverHost}/${url.replaceAll(RegExp(r"^/+"), "")}';
       }

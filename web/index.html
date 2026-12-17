@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html>
+
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -27,11 +28,12 @@
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" type="image/png" href="favicon.png" />
 
   <title>customer_app</title>
   <link rel="manifest" href="manifest.json">
 </head>
+
 <body>
   <!--
     You can customize the "flutter_bootstrap.js" script.
@@ -53,7 +55,7 @@
     if (window.location.hostname === '127.0.0.1') {
       try {
         window.location.replace(window.location.href.replace('://127.0.0.1:', '://localhost:'));
-      } catch (_) {}
+      } catch (_) { }
     }
 
     const firebaseConfig = {
@@ -73,7 +75,7 @@
     ensureFirebase();
 
     // 1. Real Firebase Google Sign-In popup
-    window.signInWithGoogleFirebase = function() {
+    window.signInWithGoogleFirebase = function () {
       return new Promise((resolve, reject) => {
         try {
           ensureFirebase();
@@ -110,7 +112,7 @@
               } else if (err.code === 'auth/popup-blocked') {
                 userMsg = 'Browser popup blocked. Please allow popups for this site.';
               } else if (err.code === 'auth/unauthorized-domain') {
-                userMsg = 'Domain (' + window.location.hostname + ') is not authorized in Firebase Console. Please add "' + window.location.hostname + '" or "vercel.app" to Firebase Console > Authentication > Settings > Authorized domains.';
+                userMsg = 'Domain (' + window.location.hostname + ') is not authorized in Firebase Console. Please add "' + window.location.hostname + '" to Firebase Console > Authentication > Settings > Authorized domains.';
               }
               reject(userMsg);
             });
@@ -121,7 +123,7 @@
     };
 
     // 2. Real Firebase Phone Auth SMS OTP
-    window.sendFirebasePhoneOtp = function(phoneNumber) {
+    window.sendFirebasePhoneOtp = function (phoneNumber) {
       return new Promise((resolve, reject) => {
         try {
           ensureFirebase();
@@ -143,8 +145,8 @@
               console.error('Firebase Phone Auth send error:', err);
               if (window.recaptchaVerifier) {
                 try {
-                  window.recaptchaVerifier.render().then(widgetId => grecaptcha.reset(widgetId)).catch(()=>{});
-                } catch(_) {}
+                  window.recaptchaVerifier.render().then(widgetId => grecaptcha.reset(widgetId)).catch(() => { });
+                } catch (_) { }
               }
               reject(err.message || 'Failed to send SMS OTP via Firebase');
             });
@@ -155,7 +157,7 @@
     };
 
     // 3. Real Firebase Phone Auth OTP Verification
-    window.verifyFirebasePhoneOtp = function(code) {
+    window.verifyFirebasePhoneOtp = function (code) {
       return new Promise((resolve, reject) => {
         try {
           if (!window.phoneConfirmationResult) {
@@ -182,7 +184,7 @@
     };
 
     // 4. Real Razorpay Standard Checkout Gateway Modal
-    window.openRazorpayCheckout = function(optionsJson) {
+    window.openRazorpayCheckout = function (optionsJson) {
       return new Promise((resolve, reject) => {
         try {
           if (typeof Razorpay === 'undefined') {
@@ -192,7 +194,7 @@
           const opts = JSON.parse(optionsJson);
           let isHandled = false;
 
-          opts.handler = function(response) {
+          opts.handler = function (response) {
             isHandled = true;
             console.log('[Razorpay Checkout Success Handler]:', response);
             resolve(JSON.stringify({
@@ -204,7 +206,7 @@
           };
 
           opts.modal = {
-            ondismiss: function() {
+            ondismiss: function () {
               console.log('[Razorpay Modal Dismissed]');
               if (!isHandled) {
                 isHandled = true;
@@ -218,7 +220,7 @@
           };
 
           const rzp = new Razorpay(opts);
-          rzp.on('payment.failed', function(resp) {
+          rzp.on('payment.failed', function (resp) {
             console.error('[Razorpay Payment Failed]:', resp);
             if (!isHandled) {
               isHandled = true;
@@ -235,4 +237,5 @@
 
   <script src="flutter_bootstrap.js" async></script>
 </body>
+
 </html>
