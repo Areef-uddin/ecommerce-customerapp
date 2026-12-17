@@ -515,7 +515,7 @@ class ReturnRefundView extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Size: ${item.size} • Color: ${item.color} • Qty: ${item.quantity}',
+                        'Size: ${item.size} • Qty: ${item.quantity}',
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,

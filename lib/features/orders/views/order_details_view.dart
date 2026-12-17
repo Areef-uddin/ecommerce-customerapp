@@ -396,7 +396,7 @@ class _OrderDetailsViewState extends State<OrderDetailsView> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Size: ${firstItem.size} | Color: ${firstItem.color} | Qty: ${firstItem.quantity}',
+                                    'Size: ${firstItem.size} | Qty: ${firstItem.quantity}',
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: AppColors.textSecondary,
